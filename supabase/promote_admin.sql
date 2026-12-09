@@ -5,10 +5,10 @@
 
 DO $$
 DECLARE
-  admin_email text := 'REPLACE_WITH_ADMIN_EMAIL';
+  admin_email text := 'masih23.kk@gmail.com';
   affected_rows integer;
 BEGIN
-  IF admin_email = 'REPLACE_WITH_ADMIN_EMAIL' THEN
+  IF admin_email = 'masih23.kk@gmail.com' THEN
     RAISE EXCEPTION 'Edit admin_email and replace the placeholder before running this script.';
   END IF;
 
@@ -30,4 +30,4 @@ END $$;
 -- Verification: should show role = case_admin for the selected email.
 SELECT email, raw_app_meta_data ->> 'role' AS app_role
 FROM auth.users
-WHERE lower(email) = lower('REPLACE_WITH_ADMIN_EMAIL');
+WHERE lower(email) = lower('masih23.kk@gmail.com');
