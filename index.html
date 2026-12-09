@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>پرونده محرمانه | CASE 001</title>
+<style>
+:root{color-scheme:dark;--bg:#0b0d12;--panel:#151922;--line:#2a303c;--red:#b9434d;--muted:#9ca5b3}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 80% 0,#382027 0,transparent 42%),var(--bg);color:#f2f3f6;font-family:Tahoma,Arial,sans-serif}
+header{padding:18px 5%;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;position:sticky;top:0;background:#0b0d12ed}
+.brand{font-weight:bold}.brand small{display:block;color:var(--muted);font-size:10px;letter-spacing:2px;margin-top:5px}.tag,.pill{border:1px solid #71343b;color:#f19ba1;border-radius:20px;padding:7px 11px;font-size:11px}
+main{max-width:1050px;margin:auto;padding:26px 16px 60px}.hero,.card{border:1px solid var(--line);border-radius:16px;background:linear-gradient(135deg,#211a20,#151922);padding:22px;margin-bottom:16px}
+.eyebrow{color:#e16b73;font-size:12px;letter-spacing:1px}.hero h1{font-size:clamp(30px,6vw,48px);margin:12px 0}.hero p,.muted{color:#b2bac5;line-height:2;font-size:13px}.stats,.tabs{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px}.stat,.tab{background:#ffffff0b;border:1px solid var(--line);border-radius:9px;padding:9px 12px;font-size:12px;color:#d8dce3}
+.tab{cursor:pointer}.tab.active,button{background:var(--red);color:white;border:0}.grid{display:grid;grid-template-columns:1.2fr .8fr;gap:16px;margin-top:16px}.card{background:var(--panel)}h2{font-size:17px;margin:0 0 12px}
+input,textarea,select{width:100%;padding:12px;border:1px solid var(--line);border-radius:9px;background:#0d1118;color:white;font:inherit;margin:7px 0 12px}button{padding:11px 15px;border-radius:9px;font:inherit;cursor:pointer;margin:3px}button:disabled{opacity:.4}.secondary{background:#303744} .clue{background:#0e1219;border:1px solid var(--line);border-radius:10px;padding:13px;margin:9px 0}.clue b{color:#e8c68e}.suspect{padding:12px 0;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;gap:8px}.notice{background:#c7a66a12;border-right:3px solid #c7a66a;padding:12px;border-radius:8px;color:#e6d4b3;font-size:12px;line-height:1.9}.hidden{display:none!important}footer{text-align:center;color:#737d8b;font-size:11px;margin-top:25px}@media(max-width:720px){.grid{grid-template-columns:1fr}header{padding:14px}}
+</style></head>
+<body>
+<header><div class="brand">پرونده محرمانه<small>CONFIDENTIAL INVESTIGATION · CASE 001</small></div><span class="tag">فوق محرمانه</span></header>
+<main>
+<section class="hero"><div class="eyebrow">پرونده شماره ۰۰۱ · عمارت آریا</div><h1>قتل در عمارت آریا</h1><p>ساعت ۲۳:۴۰، آرمان فرهمند در اتاق مطالعه عمارت پیدا شد. پنج نفر در عمارت حضور داشتند؛ هرکدام چیزی برای پنهان کردن دارند. حقیقت میان مدارک پراکنده پنهان شده است.</p><div class="stats"><span class="stat">۵ مظنون</span><span class="stat">۴ مدرک</span><span class="stat">رأی‌گیری نهایی</span><span class="stat" id="phase">مرحله: ورود</span></div></section>
+<div class="tabs"><button class="tab active" data-view="player">ورود بازیکن</button><button class="tab secondary" data-view="admin">پنل مدیر</button></div>
+<section id="player"><div class="grid"><div>
+<div class="card"><h2>ورود به پرونده</h2><p class="muted">نام مستعار انتخاب کن و وارد پرونده شو.</p><input id="name" maxlength="24" placeholder="نام مستعار"><button onclick="join()">ورود</button><p id="joinmsg" class="muted"></p></div>
+<div class="card"><h2>مدارک آزادشده</h2><div id="clues" class="notice">هنوز مدرکی آزاد نشده است.</div></div>
+<div class="card"><h2>ثبت اتهام</h2><select id="accuse"><option value="">انتخاب مظنون</option><option>کیان فرهمند</option><option>نازنین راد</option><option>امیر شریفی</option><option>مهتاب نوری</option><option>سامان وثوق</option></select><textarea id="reason" rows="3" placeholder="دلیل و تحلیل شما"></textarea><button onclick="vote()">ثبت اتهام</button><p id="votemsg" class="muted"></p></div>
+</div><aside>
+<div class="card"><h2>مظنونان</h2><div class="suspect">کیان فرهمند <span class="pill">برادر مقتول</span></div><div class="suspect">نازنین راد <span class="pill">همسر مقتول</span></div><div class="suspect">امیر شریفی <span class="pill">دستیار</span></div><div class="suspect">مهتاب نوری <span class="pill">سرپرست عمارت</span></div><div class="suspect">سامان وثوق <span class="pill">شریک تجاری</span></div></div>
+<div class="card"><h2>اطلاعیه بازپرس</h2><div id="announcement" class="notice">منتظر اطلاعیه مدیر باشید.</div></div>
+</aside></div></section>
+<section id="admin" class="hidden"><div class="grid"><div>
+<div class="card"><h2>کنترل مدیر</h2><p class="muted">این پنل در این نسخه نمایشی قفل امنیتی ندارد. برای اجرای واقعی باید احراز هویت مدیر و سرور متصل شود.</p><textarea id="announceText" rows="2" placeholder="پیام همگانی"></textarea><button onclick="announce()">ارسال اطلاعیه</button><button class="secondary" onclick="resetAll()">بازنشانی</button></div>
+<div class="card"><h2>آزادسازی مدارک</h2><div id="adminClues"></div></div>
+</div><aside><div class="card"><h2>آمار این مرورگر</h2><div id="stats" class="muted"></div></div><div class="card"><h2>بازیکنان و اتهام‌ها</h2><div id="reports" class="muted"></div></div></aside></div></section>
+<div class="notice">توجه: این انتشار GitHub Pages یک نسخه نمایشی است. برای همگام‌سازی زنده بین گوشی‌های مختلف، ورود امن مدیر و ذخیره مشترک بازیکنان باید بک‌اند چندنفره متصل شود.</div>
+<footer>CASE 001 · نسخه نمایشی وب</footer></main>
+<script>
+const data=[["گزارش صحنه جرم","پنجره اتاق مطالعه از داخل قفل بوده است. ساعت رومیزی روی ۲۳:۱۷ متوقف شده؛ زمان مرگ هنوز قطعی نیست."],["پیام حذف‌شده","در تلفن مقتول پیش‌نمایش پیامی باقی مانده: «اگر امشب حقیقت را بگویی، همه‌چیز تمام می‌شود.» فرستنده مشخص نیست."],["دفتر حساب‌ها","در دفتر مالی، انتقال مبلغ بزرگی به شرکتی ثبت شده که ارتباط آن با یکی از حاضران هنوز روشن نیست."],["شهادت خدمتکار","مهتاب می‌گوید صدای مشاجره شنیده، اما زمان آن را به خاطر نمی‌آورد."]];
+let s={players:[],votes:[],open:[],announcement:"منتظر اطلاعیه مدیر باشید.",phase:"ورود"};
+const $=x=>document.getElementById(x), esc=x=>String(x).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+function load(){try{s=JSON.parse(localStorage.getItem("case001"))||s}catch(e){}render()}function save(){localStorage.setItem("case001",JSON.stringify(s));render()}
+function join(){let n=$("name").value.trim();if(!n)return $("joinmsg").textContent="نام مستعار را وارد کن.";if(!s.players.includes(n))s.players.push(n);localStorage.setItem("case001me",n);save();$("joinmsg").textContent="خوش آمدی "+n}
+function vote(){let n=localStorage.getItem("case001me"),a=$("accuse").value,r=$("reason").value.trim();if(!n)return $("votemsg").textContent="ابتدا وارد شو.";if(!a||!r)return $("votemsg").textContent="مظنون و دلیل را وارد کن.";s.votes=s.votes.filter(v=>v.n!==n);s.votes.push({n,a,r});save();$("votemsg").textContent="اتهام ثبت شد."}
+function announce(){s.announcement=$("announceText").value.trim()||s.announcement;save();$("announceText").value=""}
+function release(i){if(!s.open.includes(i))s.open.push(i);s.phase="تحقیقات";save()}
+function resetAll(){if(confirm("پاک کردن داده‌های این مرورگر؟")){s={players:[],votes:[],open:[],announcement:"منتظر اطلاعیه مدیر باشید.",phase:"ورود"};localStorage.removeItem("case001me");save()}}
+function render(){$("phase").textContent="مرحله: "+s.phase;$("announcement").textContent=s.announcement;$("clues").className=s.open.length?"":"notice";$("clues").innerHTML=s.open.length?s.open.map(i=>'<div class="clue"><b>مدرک '+(i+1)+': '+data[i][0]+'</b><p class="muted">'+data[i][1]+'</p></div>').join(""):"هنوز مدرکی آزاد نشده است.";
+$("adminClues").innerHTML=data.map((c,i)=>'<div class="clue"><b>'+c[0]+'</b><p class="muted">'+c[1]+'</p><button '+(s.open.includes(i)?"disabled":"")+' onclick="release('+i+')">'+(s.open.includes(i)?"آزاد شده":"آزادسازی مدرک")+'</button></div>').join("");
+$("stats").innerHTML="بازیکنان ثبت‌شده در همین مرورگر: "+s.players.length+"<br>اتهام‌ها: "+s.votes.length+"<br>مدارک: "+s.open.length+" از ۴";
+$("reports").innerHTML=s.players.map(n=>"• "+esc(n)).join("<br>")+(s.votes.length?"<hr>"+s.votes.map(v=>'<div class="clue"><b>'+esc(v.n)+'</b><br>'+esc(v.a)+'<p class="muted">'+esc(v.r)+'</p></div>').join(""):"")}
+document.querySelectorAll("[data-view]").forEach(b=>b.onclick=()=>{document.querySelectorAll("[data-view]").forEach(x=>x.classList.remove("active"));b.classList.add("active");$("player").classList.toggle("hidden",b.dataset.view!=="player");$("admin").classList.toggle("hidden",b.dataset.view!=="admin")});load();
+</script></body></html>
