@@ -69,7 +69,7 @@ create policy "admins manage clues" on public.case_clues for all to authenticate
 drop policy if exists "votes readable by admins" on public.case_votes;
 create policy "votes readable by admins" on public.case_votes for select to authenticated using ((auth.jwt() -> 'app_metadata' ->> 'role') = 'case_admin');
 drop policy if exists "players submit votes" on public.case_votes;
-create policy "players submit own vote" on public.case_votes for insert to authenticated with check (exists (select 1 from public.case_players p where p.id = player_id and p.room_id = room_id and p.auth_user_id = auth.uid()));
+create policy "players submit own vote" on public.case_votes for insert to authenticated with check (exists (select 1 from public.case_players p where p.id = player_id and p.room_id = case_votes.room_id and p.auth_user_id = auth.uid()));
 drop policy if exists "admins manage votes" on public.case_votes;
 create policy "admins manage votes" on public.case_votes for all to authenticated using ((auth.jwt() -> 'app_metadata' ->> 'role') = 'case_admin') with check ((auth.jwt() -> 'app_metadata' ->> 'role') = 'case_admin');
 
