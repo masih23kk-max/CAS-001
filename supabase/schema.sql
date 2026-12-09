@@ -15,9 +15,11 @@ create table if not exists public.case_rooms (
 create table if not exists public.case_players (
   id uuid primary key default gen_random_uuid(),
   room_id uuid not null references public.case_rooms(id) on delete cascade,
+  auth_user_id uuid not null references auth.users(id) on delete cascade,
   nickname text not null check (char_length(nickname) between 1 and 24),
   joined_at timestamptz not null default now(),
-  unique(room_id, nickname)
+  unique(room_id, nickname),
+  unique(room_id, auth_user_id)
 );
 
 create table if not exists public.case_clues (
@@ -57,7 +59,7 @@ create policy "rooms are readable" on public.case_rooms for select to anon, auth
 drop policy if exists "players are readable" on public.case_players;
 create policy "players are readable" on public.case_players for select to anon, authenticated using (true);
 drop policy if exists "players can join" on public.case_players;
-create policy "players can join" on public.case_players for insert to anon, authenticated with check (true);
+create policy "authenticated players can join" on public.case_players for insert to authenticated with check (auth_user_id = auth.uid());
 
 drop policy if exists "released clues are readable" on public.case_clues;
 create policy "released clues are readable" on public.case_clues for select to anon, authenticated using (is_released = true or (auth.jwt() -> 'app_metadata' ->> 'role') = 'case_admin');
@@ -67,7 +69,7 @@ create policy "admins manage clues" on public.case_clues for all to authenticate
 drop policy if exists "votes readable by admins" on public.case_votes;
 create policy "votes readable by admins" on public.case_votes for select to authenticated using ((auth.jwt() -> 'app_metadata' ->> 'role') = 'case_admin');
 drop policy if exists "players submit votes" on public.case_votes;
-create policy "players submit votes" on public.case_votes for insert to anon, authenticated with check (true);
+create policy "players submit own vote" on public.case_votes for insert to authenticated with check (exists (select 1 from public.case_players p where p.id = player_id and p.room_id = room_id and p.auth_user_id = auth.uid()));
 drop policy if exists "admins manage votes" on public.case_votes;
 create policy "admins manage votes" on public.case_votes for all to authenticated using ((auth.jwt() -> 'app_metadata' ->> 'role') = 'case_admin') with check ((auth.jwt() -> 'app_metadata' ->> 'role') = 'case_admin');
 
