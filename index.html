@@ -21,13 +21,13 @@ input,textarea,select{width:100%;padding:12px;border:1px solid var(--line);borde
 <section id="player"><div class="grid"><div>
 <div class="card"><h2>ورود به پرونده</h2><p class="muted">نام مستعار انتخاب کن و وارد پرونده شو.</p><input id="name" maxlength="24" placeholder="نام مستعار"><button onclick="join()">ورود</button><p id="joinmsg" class="muted"></p></div>
 <div class="card"><h2>مدارک آزادشده</h2><div id="clues" class="notice">هنوز مدرکی آزاد نشده است.</div></div>
-<div class="card"><h2>ثبت اتهام</h2><select id="accuse"><option value="">انتخاب مظنون</option><option>کیان فرهمند</option><option>نازنین راد</option><option>امیر شریفی</option><option>مهتاب نوری</option><option>سامان وثوق</option></select><textarea id="reason" rows="3" placeholder="دلیل و تحلیل شما"></textarea><button onclick="vote()">ثبت اتهام</button><p id="votemsg" class="muted"></p></div>
+<div class="card" id="voteCard"><h2>ثبت اتهام نهایی</h2><p id="voteHint" class="muted">رأی‌گیری پس از اعلام مدیر آغاز می‌شود.</p><select id="accuse"><option value="">انتخاب مظنون</option><option>کیان فرهمند</option><option>نازنین راد</option><option>امیر شریفی</option><option>مهتاب نوری</option><option>سامان وثوق</option></select><textarea id="reason" rows="3" maxlength="2000" placeholder="دلیل و تحلیل شما (حداکثر ۲۰۰۰ نویسه)"></textarea><button id="voteButton" onclick="vote()" disabled>ثبت اتهام</button><p id="votemsg" class="muted"></p></div>
 </div><aside>
 <div class="card"><h2>مظنونان</h2><div class="suspect">کیان فرهمند <span class="pill">برادر مقتول</span></div><div class="suspect">نازنین راد <span class="pill">همسر مقتول</span></div><div class="suspect">امیر شریفی <span class="pill">دستیار</span></div><div class="suspect">مهتاب نوری <span class="pill">سرپرست عمارت</span></div><div class="suspect">سامان وثوق <span class="pill">شریک تجاری</span></div></div>
 <div class="card"><h2>اطلاعیه بازپرس</h2><div id="announcement" class="notice">منتظر اطلاعیه مدیر باشید.</div></div>
 </aside></div></section>
 <section id="admin" class="hidden"><div class="card" id="adminLogin"><h2>ورود مدیر بازی</h2><p class="muted">ورود فقط با حساب مدیر تأییدشده امکان‌پذیر است.</p><input id="adminEmail" type="email" autocomplete="username" placeholder="ایمیل مدیر"><input id="adminPassword" type="password" autocomplete="current-password" placeholder="رمز عبور مدیر"><button onclick="adminLogin()">ورود امن مدیر</button><button class="secondary" onclick="adminLogout()">خروج از حساب مدیر</button><p id="adminLoginMsg" class="muted"></p></div><div id="adminControls" class="hidden"><div class="grid"><div>
-<div class="card"><h2>کنترل مدیر</h2><p class="muted">دسترسی این بخش با نقش امن مدیر در Supabase کنترل می‌شود.</p><textarea id="announceText" rows="2" placeholder="پیام همگانی"></textarea><button onclick="announce()">ارسال اطلاعیه</button><button class="secondary" onclick="resetAll()">بازنشانی</button></div>
+<div class="card"><h2>کنترل مدیر</h2><p class="muted">دسترسی این بخش با نقش امن مدیر در Supabase کنترل می‌شود.</p><div class="clue"><b>کنترل مراحل بازی</b><p class="muted">مدیر می‌تواند ورود، تحقیق، رأی‌گیری و پایان پرونده را مدیریت کند.</p><button class="secondary" onclick="setPhase('waiting')">ورود بازیکنان</button><button class="secondary" onclick="setPhase('investigation')">شروع تحقیق</button><button onclick="setPhase('voting')">شروع رأی‌گیری</button><button class="secondary" onclick="setPhase('finished')">پایان پرونده</button></div><textarea id="announceText" rows="2" placeholder="پیام همگانی"></textarea><button onclick="announce()">ارسال اطلاعیه</button><button class="secondary" onclick="resetAll()">بازنشانی</button></div>
 <div class="card"><h2>آزادسازی مدارک</h2><div id="adminClues"></div></div>
 </div><aside><div class="card"><h2>آمار این مرورگر</h2><div id="stats" class="muted"></div></div><div class="card"><h2>بازیکنان و اتهام‌ها</h2><div id="reports" class="muted"></div></div></aside></div></div></section>
 <div class="notice">اتصال بازی از طریق Supabase انجام می‌شود. ورود مدیر نیازمند حسابی است که نقش آن از پنل امن Supabase تعیین شده باشد.</div>
@@ -41,6 +41,7 @@ const data=[["گزارش صحنه جرم","پنجره اتاق مطالعه از
 const $=x=>document.getElementById(x), esc=x=>String(x).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 let db=null,user=null,room=null,myPlayer=null,channel=null,admin=false,players=[],votes=[],clues=[];
 function msg(id,t){$(id).textContent=t}
+function phaseLabel(p){return ({waiting:"ورود بازیکنان",investigation:"تحقیق",voting:"رأی‌گیری",finished:"پرونده پایان‌یافته"})[p]||"—";}
 async function init(){
  try{
   if(!window.supabase) throw new Error("کتابخانه اتصال بارگذاری نشد؛ صفحه را دوباره باز کن.");
@@ -50,7 +51,7 @@ async function init(){
   user=session.user; admin=user.app_metadata?.role==="case_admin";
   const q=await db.from("case_rooms").select("*").eq("code",ROOM_CODE).maybeSingle();if(q.error)throw q.error;
   if(!q.data)throw new Error("اتاق بازی هنوز ساخته نشده است. ابتدا دستور SQL تکمیلی را اجرا کن.");
-  room=q.data; $("phase").textContent="مرحله: "+room.status;
+  room=q.data; $("phase").textContent="مرحله: "+phaseLabel(room.status);
   $("announcement").textContent=room.announcement;
   $("adminControls").classList.toggle("hidden",!admin);
   $("adminLogin").classList.toggle("hidden",admin);
@@ -92,6 +93,7 @@ async function join(){
 }
 async function vote(){
  try{
+  if(room?.status!=="voting")throw new Error("رأی‌گیری هنوز توسط مدیر آغاز نشده است.");
   if(!myPlayer)throw new Error("ابتدا وارد اتاق شو.");
   const a=$("accuse").value,r=$("reason").value.trim();if(!a||!r)throw new Error("مظنون و دلیل را وارد کن.");
   const {error}=await db.from("case_votes").insert({room_id:room.id,player_id:myPlayer.id,suspect:a,reasoning:r});
@@ -115,7 +117,10 @@ async function adminLogin(){try{const email=$("adminEmail").value.trim(),passwor
 async function adminLogout(){try{await db.auth.signOut();location.reload();}catch(e){msg("adminLoginMsg",e.message||"خروج ناموفق بود.");}}
 function resetAll(){alert("بازنشانی گروهی در این نسخه فعال نیست؛ برای حفظ رأی‌ها حذف خودکار انجام نمی‌شود.")}
 function render(){
- $("phase").textContent="مرحله: "+(room?.status||"—");
+ $("phase").textContent="مرحله: "+phaseLabel(room?.status);
+ const voting=room?.status==="voting";
+ $("voteButton").disabled=!voting||!myPlayer;
+ $("voteHint").textContent=voting?(myPlayer?"رأی‌گیری فعال است؛ فقط یک اتهام ثبت کن.":"برای رأی دادن ابتدا وارد اتاق شو."):"رأی‌گیری پس از اعلام مدیر آغاز می‌شود.";
  $("announcement").textContent=room?.announcement||"منتظر اطلاعیه بازپرس باشید.";
  $("clues").className=clues.length?"":"notice";
  $("clues").innerHTML=clues.length?clues.map(c=>'<div class="clue"><b>مدرک '+c.clue_no+": "+esc(c.title)+'</b><p class="muted">'+esc(c.body)+'</p></div>').join(""):"هنوز مدرکی آزاد نشده است.";
