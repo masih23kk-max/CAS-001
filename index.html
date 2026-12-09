@@ -93,7 +93,7 @@ async function vote(){
  try{
   if(!myPlayer)throw new Error("ابتدا وارد اتاق شو.");
   const a=$("accuse").value,r=$("reason").value.trim();if(!a||!r)throw new Error("مظنون و دلیل را وارد کن.");
-  const {error}=await db.from("case_votes").upsert({room_id:room.id,player_id:myPlayer.id,suspect:a,reasoning:r},{onConflict:"room_id,player_id"});
+  const {error}=await db.from("case_votes").insert({room_id:room.id,player_id:myPlayer.id,suspect:a,reasoning:r});
   if(error)throw error;msg("votemsg","اتهام با موفقیت ثبت شد.");
  }catch(e){msg("votemsg",e.message||"ثبت اتهام ناموفق بود.")}
 }
