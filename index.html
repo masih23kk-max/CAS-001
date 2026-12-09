@@ -16,7 +16,7 @@ input,textarea,select{width:100%;padding:12px;border:1px solid var(--line);borde
 <body>
 <header><div class="brand">پرونده محرمانه<small>CONFIDENTIAL INVESTIGATION · CASE 001</small></div><span class="tag">فوق محرمانه</span></header>
 <main>
-<section class="hero"><div class="eyebrow">پرونده شماره ۰۰۱ · عمارت آریا</div><h1>قتل در عمارت آریا</h1><p>ساعت ۲۳:۴۰، آرمان فرهمند در اتاق مطالعه عمارت پیدا شد. پنج نفر در عمارت حضور داشتند؛ هرکدام چیزی برای پنهان کردن دارند. حقیقت میان مدارک پراکنده پنهان شده است.</p><div class="stats"><span class="stat">۵ مظنون</span><span class="stat">۴ مدرک</span><span class="stat">رأی‌گیری نهایی</span><span class="stat" id="phase">مرحله: ورود</span></div></section>
+<section class="hero"><div class="eyebrow">پرونده شماره ۰۰۱ · عمارت آریا</div><h1>قتل در عمارت آریا</h1><p>ساعت ۲۳:۴۰، آرمان فرهمند در اتاق مطالعه عمارت پیدا شد. پنج نفر در عمارت حضور داشتند؛ هرکدام چیزی برای پنهان کردن دارند. حقیقت میان مدارک پراکنده پنهان شده است.</p><div class="stats"><span class="stat">۵ مظنون</span><span class="stat">۴ مدرک</span><span class="stat">رأی‌گیری نهایی</span><span class="stat" id="phase">مرحله: ورود</span><span class="stat" id="onlineCount">آنلاین: ۰</span></div></section>
 <div class="tabs"><button class="tab active" data-view="player">ورود بازیکن</button><button class="tab secondary" data-view="admin">پنل مدیر</button></div>
 <section id="player"><div class="grid"><div>
 <div class="card"><h2>ورود به پرونده</h2><p class="muted">نام مستعار انتخاب کن و وارد پرونده شو.</p><input id="name" maxlength="24" placeholder="نام مستعار"><button onclick="join()">ورود</button><p id="joinmsg" class="muted"></p></div>
@@ -39,7 +39,7 @@ const SUPABASE_KEY="sb_publishable_BNicgfbDRYV6fmgeOxfMcw_Mxm7y1_2";
 const ROOM_CODE="ARIA001";
 const data=[["گزارش صحنه جرم","پنجره اتاق مطالعه از داخل قفل بوده است. ساعت رومیزی روی ۲۳:۱۷ متوقف شده؛ زمان مرگ هنوز قطعی نیست."],["پیام حذف‌شده","در تلفن مقتول پیش‌نمایش پیامی باقی مانده: «اگر امشب حقیقت را بگویی، همه‌چیز تمام می‌شود.» فرستنده مشخص نیست."],["دفتر حساب‌ها","در دفتر مالی، انتقال مبلغ بزرگی به شرکتی ثبت شده که ارتباط آن با یکی از حاضران هنوز روشن نیست."],["شهادت خدمتکار","مهتاب می‌گوید صدای مشاجره شنیده، اما زمان آن را به خاطر نمی‌آورد."]];
 const $=x=>document.getElementById(x), esc=x=>String(x).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-let db=null,user=null,room=null,myPlayer=null,channel=null,admin=false,players=[],votes=[],clues=[];
+let db=null,user=null,room=null,myPlayer=null,channel=null,presenceChannel=null,admin=false,players=[],votes=[],clues=[];
 function msg(id,t){$(id).textContent=t}
 function phaseLabel(p){return ({waiting:"ورود بازیکنان",investigation:"تحقیق",voting:"رأی‌گیری",finished:"پرونده پایان‌یافته"})[p]||"—";}
 async function init(){
@@ -57,7 +57,7 @@ async function init(){
   $("adminLogin").classList.toggle("hidden",admin);
   $("adminLoginMsg").textContent=admin?"با حساب مدیر وارد شده‌ای.":"";
   const p=await db.from("case_players").select("*").eq("room_id",room.id).eq("auth_user_id",user.id).maybeSingle();if(p.error)throw p.error;myPlayer=p.data;
-  await refresh(); subscribe();
+  await refresh(); subscribe(); startPresence();
   msg("joinmsg",myPlayer?"به اتاق متصل هستی. نام: "+myPlayer.nickname:"برای ورود، نام مستعار را وارد کن.");
  }catch(e){msg("joinmsg","خطای اتصال: "+(e.message||"نامشخص"));console.error(e)}
 }
@@ -88,7 +88,7 @@ async function join(){
   const n=$("name").value.trim();if(!n)return msg("joinmsg","نام مستعار را وارد کن.");
   const {data,error}=await db.from("case_players").insert({room_id:room.id,auth_user_id:user.id,nickname:n}).select().single();
   if(error){if(error.code==="23505")throw new Error("این نام یا حساب قبلاً در اتاق ثبت شده است.");throw error;}
-  myPlayer=data;msg("joinmsg","با موفقیت وارد پرونده شدی.");await refresh();
+  myPlayer=data;if(presenceChannel)await presenceChannel.track({nickname:myPlayer.nickname});msg("joinmsg","با موفقیت وارد پرونده شدی.");await refresh();
  }catch(e){msg("joinmsg",e.message||"ورود ناموفق بود.")}
 }
 async function vote(){
@@ -115,6 +115,16 @@ async function setPhase(phase){
 }
 async function adminLogin(){try{const email=$("adminEmail").value.trim(),password=$("adminPassword").value;if(!email||!password)throw new Error("ایمیل و رمز عبور را وارد کن.");const {data,error}=await db.auth.signInWithPassword({email,password});if(error)throw error;user=data.user;admin=user.app_metadata?.role==="case_admin";if(!admin){await db.auth.signOut();throw new Error("این حساب مجوز مدیر ندارد. نقش مدیر باید از پنل امن Supabase تعیین شود.");}msg("adminLoginMsg","ورود مدیر موفق بود.");location.reload();}catch(e){msg("adminLoginMsg",e.message||"ورود ناموفق بود.");}}
 async function adminLogout(){try{await db.auth.signOut();location.reload();}catch(e){msg("adminLoginMsg",e.message||"خروج ناموفق بود.");}}
+function startPresence(){
+ if(presenceChannel)db.removeChannel(presenceChannel);
+ presenceChannel=db.channel("case-presence-"+room.id,{config:{presence:{key:user.id}}});
+ presenceChannel.on("presence",{event:"sync"},()=>{
+  const count=Object.keys(presenceChannel.presenceState()).length;
+  $("onlineCount").textContent="آنلاین: "+count;
+ }).subscribe(async status=>{
+  if(status==="SUBSCRIBED"&&myPlayer)await presenceChannel.track({nickname:myPlayer.nickname});
+ });
+}
 function render(){
  $("phase").textContent="مرحله: "+phaseLabel(room?.status);
  const voting=room?.status==="voting";
