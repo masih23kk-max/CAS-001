@@ -1,6 +1,6 @@
 -- CASE 001: grant administrator access to one existing Supabase Auth user.
 -- First create the admin account in Supabase Dashboard > Authentication > Users.
--- Replace the email below with that exact account email, then run this script.
+-- The administrator email below is already configured for this project.
 -- This runs in the trusted SQL Editor; never expose service_role keys in the browser.
 
 DO $$
