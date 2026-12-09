@@ -8,10 +8,6 @@ DECLARE
   admin_email text := 'masih23.kk@gmail.com';
   affected_rows integer;
 BEGIN
-  IF admin_email = 'masih23.kk@gmail.com' THEN
-    RAISE EXCEPTION 'Edit admin_email and replace the placeholder before running this script.';
-  END IF;
-
   UPDATE auth.users
   SET raw_app_meta_data =
     COALESCE(raw_app_meta_data, '{}'::jsonb)
