@@ -26,11 +26,11 @@ input,textarea,select{width:100%;padding:12px;border:1px solid var(--line);borde
 <div class="card"><h2>مظنونان</h2><div class="suspect">کیان فرهمند <span class="pill">برادر مقتول</span></div><div class="suspect">نازنین راد <span class="pill">همسر مقتول</span></div><div class="suspect">امیر شریفی <span class="pill">دستیار</span></div><div class="suspect">مهتاب نوری <span class="pill">سرپرست عمارت</span></div><div class="suspect">سامان وثوق <span class="pill">شریک تجاری</span></div></div>
 <div class="card"><h2>اطلاعیه بازپرس</h2><div id="announcement" class="notice">منتظر اطلاعیه مدیر باشید.</div></div>
 </aside></div></section>
-<section id="admin" class="hidden"><div class="grid"><div>
+<section id="admin" class="hidden"><div class="card" id="adminLogin"><h2>ورود مدیر بازی</h2><p class="muted">ورود فقط با حساب مدیر تأییدشده امکان‌پذیر است.</p><input id="adminEmail" type="email" autocomplete="username" placeholder="ایمیل مدیر"><input id="adminPassword" type="password" autocomplete="current-password" placeholder="رمز عبور مدیر"><button onclick="adminLogin()">ورود امن مدیر</button><button class="secondary" onclick="adminLogout()">خروج از حساب مدیر</button><p id="adminLoginMsg" class="muted"></p></div><div id="adminControls" class="hidden"><div class="grid"><div>
 <div class="card"><h2>کنترل مدیر</h2><p class="muted">این پنل در این نسخه نمایشی قفل امنیتی ندارد. برای اجرای واقعی باید احراز هویت مدیر و سرور متصل شود.</p><textarea id="announceText" rows="2" placeholder="پیام همگانی"></textarea><button onclick="announce()">ارسال اطلاعیه</button><button class="secondary" onclick="resetAll()">بازنشانی</button></div>
 <div class="card"><h2>آزادسازی مدارک</h2><div id="adminClues"></div></div>
-</div><aside><div class="card"><h2>آمار این مرورگر</h2><div id="stats" class="muted"></div></div><div class="card"><h2>بازیکنان و اتهام‌ها</h2><div id="reports" class="muted"></div></div></aside></div></section>
-<div class="notice">توجه: این انتشار GitHub Pages یک نسخه نمایشی است. برای همگام‌سازی زنده بین گوشی‌های مختلف، ورود امن مدیر و ذخیره مشترک بازیکنان باید بک‌اند چندنفره متصل شود.</div>
+</div><aside><div class="card"><h2>آمار این مرورگر</h2><div id="stats" class="muted"></div></div><div class="card"><h2>بازیکنان و اتهام‌ها</h2><div id="reports" class="muted"></div></div></aside></div></div></section>
+<div class="notice">اتصال بازی از طریق Supabase انجام می‌شود. ورود مدیر نیازمند حسابی است که نقش آن از پنل امن Supabase تعیین شده باشد.</div>
 <footer>CASE 001 · نسخه نمایشی وب</footer></main>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
@@ -52,8 +52,9 @@ async function init(){
   if(!q.data)throw new Error("اتاق بازی هنوز ساخته نشده است. ابتدا دستور SQL تکمیلی را اجرا کن.");
   room=q.data; $("phase").textContent="مرحله: "+room.status;
   $("announcement").textContent=room.announcement;
-  document.querySelector('[data-view="admin"]').disabled=!admin;
-  document.querySelector('[data-view="admin"]').title=admin?"":"دسترسی مدیر هنوز فعال نشده است";
+  $("adminControls").classList.toggle("hidden",!admin);
+  $("adminLogin").classList.toggle("hidden",admin);
+  $("adminLoginMsg").textContent=admin?"با حساب مدیر وارد شده‌ای.":"";
   const p=await db.from("case_players").select("*").eq("room_id",room.id).eq("auth_user_id",user.id).maybeSingle();if(p.error)throw p.error;myPlayer=p.data;
   await refresh(); subscribe();
   msg("joinmsg",myPlayer?"به اتاق متصل هستی. نام: "+myPlayer.nickname:"برای ورود، نام مستعار را وارد کن.");
@@ -110,6 +111,8 @@ async function setPhase(phase){
  try{if(!admin)throw new Error("دسترسی مدیر ندارید.");const {error}=await db.from("case_rooms").update({status:phase}).eq("id",room.id);if(error)throw error;await refresh();}
  catch(e){alert(e.message)}
 }
+async function adminLogin(){try{const email=$("adminEmail").value.trim(),password=$("adminPassword").value;if(!email||!password)throw new Error("ایمیل و رمز عبور را وارد کن.");const {data,error}=await db.auth.signInWithPassword({email,password});if(error)throw error;user=data.user;admin=user.app_metadata?.role==="case_admin";if(!admin){await db.auth.signOut();throw new Error("این حساب مجوز مدیر ندارد. نقش مدیر باید از پنل امن Supabase تعیین شود.");}msg("adminLoginMsg","ورود مدیر موفق بود.");location.reload();}catch(e){msg("adminLoginMsg",e.message||"ورود ناموفق بود.");}}
+async function adminLogout(){try{await db.auth.signOut();location.reload();}catch(e){msg("adminLoginMsg",e.message||"خروج ناموفق بود.");}}
 function resetAll(){alert("بازنشانی گروهی در این نسخه فعال نیست؛ برای حفظ رأی‌ها حذف خودکار انجام نمی‌شود.")}
 function render(){
  $("phase").textContent="مرحله: "+(room?.status||"—");
@@ -120,6 +123,6 @@ function render(){
  $("stats").innerHTML="بازیکنان آنلاین/ثبت‌شده: "+players.length+"<br>مدارک آزادشده: "+clues.length+" از ۴<br>وضعیت: "+esc(room?.status||"—");
  $("reports").innerHTML=admin?(votes.length?votes.map(v=>'<div class="clue"><b>'+esc(v.suspect)+'</b><p class="muted">'+esc(v.reasoning)+'</p></div>').join(""):"هنوز اتهامی ثبت نشده است."):"گزارش اتهام‌ها فقط برای مدیر قابل مشاهده است.";
 }
-document.querySelectorAll("[data-view]").forEach(b=>b.onclick=()=>{if(b.dataset.view==="admin"&&!admin)return;document.querySelectorAll("[data-view]").forEach(x=>x.classList.remove("active"));b.classList.add("active");$("player").classList.toggle("hidden",b.dataset.view!=="player");$("admin").classList.toggle("hidden",b.dataset.view!=="admin")});
+document.querySelectorAll("[data-view]").forEach(b=>b.onclick=()=>{document.querySelectorAll("[data-view]").forEach(x=>x.classList.remove("active"));b.classList.add("active");$("player").classList.toggle("hidden",b.dataset.view!=="player");$("admin").classList.toggle("hidden",b.dataset.view!=="admin")});
 init();
 </script></body></html>
