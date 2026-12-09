@@ -124,7 +124,7 @@ function render(){
  $("clues").className=clues.length?"":"notice";
  $("clues").innerHTML=clues.length?clues.map(c=>'<div class="clue"><b>مدرک '+c.clue_no+": "+esc(c.title)+'</b><p class="muted">'+esc(c.body)+'</p></div>').join(""):"هنوز مدرکی آزاد نشده است.";
  $("adminClues").innerHTML=data.map((c,i)=>'<div class="clue"><b>'+esc(c[0])+'</b><p class="muted">'+esc(c[1])+'</p><button '+(!admin||clues.some(x=>x.clue_no===i+1)?"disabled":"")+' onclick="release('+i+')">'+(clues.some(x=>x.clue_no===i+1)?"آزاد شده":"آزادسازی مدرک")+'</button></div>').join("");
- $("stats").innerHTML="بازیکنان ثبت‌شده: "+players.length+"<br>مدارک آزادشده: "+clues.length+" از ۴<br>وضعیت: "+esc(room?.status||"—");
+ $("stats").innerHTML="بازیکنان ثبت‌شده: "+players.length+"<br>مدارک آزادشده: "+clues.length+" از ۴"+(admin?"<br>اتهام‌های ثبت‌شده: "+votes.length:"")+"<br>وضعیت: "+phaseLabel(room?.status);
  $("reports").innerHTML=admin?(votes.length?votes.map(v=>'<div class="clue"><b>'+esc(v.suspect)+'</b><p class="muted">'+esc(v.reasoning)+'</p></div>').join(""):"هنوز اتهامی ثبت نشده است."):"گزارش اتهام‌ها فقط برای مدیر قابل مشاهده است.";
 }
 document.querySelectorAll("[data-view]").forEach(b=>b.onclick=()=>{document.querySelectorAll("[data-view]").forEach(x=>x.classList.remove("active"));b.classList.add("active");$("player").classList.toggle("hidden",b.dataset.view!=="player");$("admin").classList.toggle("hidden",b.dataset.view!=="admin")});
