@@ -19,7 +19,7 @@ input,textarea,select{width:100%;padding:12px;border:1px solid var(--line);borde
 <section class="hero"><div class="eyebrow">پرونده شماره ۰۰۱ · عمارت آریا</div><h1>قتل در عمارت آریا</h1><p>ساعت ۲۳:۴۰، آرمان فرهمند در اتاق مطالعه عمارت پیدا شد. پنج نفر در عمارت حضور داشتند؛ هرکدام چیزی برای پنهان کردن دارند. حقیقت میان مدارک پراکنده پنهان شده است.</p><div class="stats"><span class="stat">۵ مظنون</span><span class="stat">۴ مدرک</span><span class="stat">رأی‌گیری نهایی</span><span class="stat" id="phase">مرحله: ورود</span><span class="stat" id="onlineCount">آنلاین: ۰</span></div></section>
 <div class="tabs"><button class="tab active" data-view="player">ورود بازیکن</button><button class="tab secondary" data-view="admin">پنل مدیر</button></div>
 <section id="player"><div class="grid"><div>
-<div class="card"><h2>ورود به پرونده</h2><p class="muted">نام مستعار انتخاب کن و وارد پرونده شو.</p><input id="name" maxlength="24" placeholder="نام مستعار"><button onclick="join()">ورود</button><p id="joinmsg" class="muted"></p></div>
+<div class="card"><h2>ورود به پرونده</h2><p class="muted">نام مستعار انتخاب کن و وارد پرونده شو.</p><input id="name" maxlength="24" placeholder="نام مستعار"><button id="joinButton" onclick="join()" disabled>در حال اتصال...</button><p id="joinmsg" class="muted"></p></div>
 <div class="card"><h2>مدارک آزادشده</h2><div id="clues" class="notice">هنوز مدرکی آزاد نشده است.</div></div>
 <div class="card" id="voteCard"><h2>ثبت اتهام نهایی</h2><p id="voteHint" class="muted">رأی‌گیری پس از اعلام مدیر آغاز می‌شود.</p><select id="accuse"><option value="">انتخاب مظنون</option><option>کیان فرهمند</option><option>نازنین راد</option><option>امیر شریفی</option><option>مهتاب نوری</option><option>سامان وثوق</option></select><textarea id="reason" rows="3" maxlength="2000" placeholder="دلیل و تحلیل شما (حداکثر ۲۰۰۰ نویسه)"></textarea><button id="voteButton" onclick="vote()" disabled>ثبت اتهام</button><p id="votemsg" class="muted"></p></div>
 </div><aside>
@@ -39,7 +39,7 @@ const SUPABASE_KEY="sb_publishable_BNicgfbDRYV6fmgeOxfMcw_Mxm7y1_2";
 const ROOM_CODE="ARIA001";
 const data=[["گزارش صحنه جرم","پنجره اتاق مطالعه از داخل قفل بوده است. ساعت رومیزی روی ۲۳:۱۷ متوقف شده؛ زمان مرگ هنوز قطعی نیست."],["پیام حذف‌شده","در تلفن مقتول پیش‌نمایش پیامی باقی مانده: «اگر امشب حقیقت را بگویی، همه‌چیز تمام می‌شود.» فرستنده مشخص نیست."],["دفتر حساب‌ها","در دفتر مالی، انتقال مبلغ بزرگی به شرکتی ثبت شده که ارتباط آن با یکی از حاضران هنوز روشن نیست."],["شهادت خدمتکار","مهتاب می‌گوید صدای مشاجره شنیده، اما زمان آن را به خاطر نمی‌آورد."]];
 const $=x=>document.getElementById(x), esc=x=>String(x).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-let db=null,user=null,room=null,myPlayer=null,channel=null,presenceChannel=null,admin=false,players=[],votes=[],clues=[];
+let db=null,user=null,room=null,myPlayer=null,channel=null,presenceChannel=null,admin=false,appReady=false,players=[],votes=[],clues=[];
 function msg(id,t){$(id).textContent=t}
 function phaseLabel(p){return ({waiting:"ورود بازیکنان",investigation:"تحقیق",voting:"رأی‌گیری",finished:"پرونده پایان‌یافته"})[p]||"—";}
 async function init(){
@@ -58,6 +58,7 @@ async function init(){
   $("adminLoginMsg").textContent=admin?"با حساب مدیر وارد شده‌ای.":"";
   const p=await db.rpc("case_get_my_player",{p_room_id:room.id});if(p.error)throw p.error;myPlayer=Array.isArray(p.data)?(p.data[0]||null):(p.data||null);
   await refresh(); subscribe(); startPresence();
+  appReady=true; $("joinButton").disabled=!!myPlayer; $("joinButton").textContent=myPlayer?"قبلاً وارد شده‌ای":"ورود به پرونده";
   msg("joinmsg",myPlayer?"به اتاق متصل هستی. نام: "+myPlayer.nickname:"برای ورود، نام مستعار را وارد کن.");
  }catch(e){msg("joinmsg","خطای اتصال: "+(e.message||"نامشخص"));console.error(e)}
 }
@@ -84,7 +85,7 @@ function subscribe(){
 }
 async function join(){
  try{
-  if(!user||!room)throw new Error("اتصال هنوز آماده نیست.");
+  if(!appReady||!user||!room)throw new Error("اتصال هنوز آماده نیست؛ چند لحظه صبر کن و صفحه را تازه‌سازی کن.");
   const n=$("name").value.trim();if(!n)return msg("joinmsg","نام مستعار را وارد کن.");
   const {data,error}=await db.from("case_players").insert({room_id:room.id,auth_user_id:user.id,nickname:n}).select("id,room_id,nickname,joined_at").single();
   if(error){if(error.code==="23505")throw new Error("این نام یا حساب قبلاً در اتاق ثبت شده است.");throw error;}
