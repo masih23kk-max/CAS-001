@@ -86,7 +86,7 @@ async function join(){
  try{
   if(!user||!room)throw new Error("اتصال هنوز آماده نیست.");
   const n=$("name").value.trim();if(!n)return msg("joinmsg","نام مستعار را وارد کن.");
-  const {data,error}=await db.from("case_players").insert({room_id:room.id,auth_user_id:user.id,nickname:n}).select().single();
+  const {data,error}=await db.from("case_players").insert({room_id:room.id,auth_user_id:user.id,nickname:n}).select("id,room_id,nickname,joined_at").single();
   if(error){if(error.code==="23505")throw new Error("این نام یا حساب قبلاً در اتاق ثبت شده است.");throw error;}
   myPlayer=data;if(presenceChannel)await presenceChannel.track({nickname:myPlayer.nickname});msg("joinmsg","با موفقیت وارد پرونده شدی.");await refresh();
  }catch(e){msg("joinmsg",e.message||"ورود ناموفق بود.")}
