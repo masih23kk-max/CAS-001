@@ -56,7 +56,7 @@ async function init(){
   $("adminControls").classList.toggle("hidden",!admin);
   $("adminLogin").classList.toggle("hidden",admin);
   $("adminLoginMsg").textContent=admin?"با حساب مدیر وارد شده‌ای.":"";
-  const p=await db.from("case_players").select("*").eq("room_id",room.id).eq("auth_user_id",user.id).maybeSingle();if(p.error)throw p.error;myPlayer=p.data;
+  const p=await db.rpc("case_get_my_player",{p_room_id:room.id});if(p.error)throw p.error;myPlayer=Array.isArray(p.data)?(p.data[0]||null):(p.data||null);
   await refresh(); subscribe(); startPresence();
   msg("joinmsg",myPlayer?"به اتاق متصل هستی. نام: "+myPlayer.nickname:"برای ورود، نام مستعار را وارد کن.");
  }catch(e){msg("joinmsg","خطای اتصال: "+(e.message||"نامشخص"));console.error(e)}
